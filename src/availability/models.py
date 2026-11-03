@@ -140,6 +140,10 @@ class UserSettings(models.Model):
         default="green",
         help_text="Colour for time off that has no holiday tab (the My Time Off bucket)",
     )
+    default_holiday_counts_as_pto = models.BooleanField(
+        default=True,
+        help_text="Whether time off with no holiday tab charges the PTO allowance",
+    )
     observed_holiday_color = models.CharField(
         max_length=32,
         default="gray",
