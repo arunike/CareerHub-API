@@ -77,6 +77,7 @@ The **Backend** is a Django REST Framework-powered API that provides all the dat
 - **Decision snapshots** store a point-in-time comparison; the **decision journal** stores the judgement behind it.
 - **Negotiation context API** returns the figures an advisor needs for one offer.
 - **Benefit items** persist per offer, and **offer validation** rejects a payload outside the whitelisted fields.
+- **PTO rollover carries from a stored year** (`pto_rollover_from_year`), so switching the carry on leaves the year in progress alone and applies from the next one.
 - **Export** to CSV, JSON or XLSX.
 
 ### 📊 Analytics
@@ -682,7 +683,7 @@ Offer payloads expose `equity_liquidity` (`LIQUID`, `BUYBACK`, or `ILLIQUID`) an
 
 - `GET /api/security/dashboard/` — Authenticated security posture summary for Settings, including environment flags, auth throttles, Google sync health, and Vercel WAF setup hints
 - `GET /api/user-settings/current/` — Retrieve user settings (singleton)
-- `PUT /api/user-settings/current/` — Update all settings fields including `availability_weeks`, `employment_types`, `holiday_tabs`, `work_time_ranges`, `mobile_toolbar_items`, and AI provider fields
+- `PUT /api/user-settings/current/` — Update all settings fields including `availability_weeks`, `employment_types`, `holiday_tabs`, `default_holiday_counts_as_pto`, `work_time_ranges`, `mobile_toolbar_items`, and AI provider fields
 - `GET /api/user-settings/account-export/?fmt=json|zip` — Download account-level CareerHub export data
 - `POST /api/user-settings/restore-backup/` — Restore a CareerHub account export in merge or replace mode
 - `DELETE /api/user-settings/account/` — Schedule authenticated account deletion with a 14-day grace period when the payload includes `confirm=DELETE`
