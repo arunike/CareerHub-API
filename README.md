@@ -645,6 +645,7 @@ Offer payloads expose `equity_liquidity` (`LIQUID`, `BUYBACK`, or `ILLIQUID`) an
 - `GET /api/events/{id}/` — Retrieve event details
 - `PUT /api/events/{id}/` — Update event
 - `DELETE /api/events/{id}/` — Delete event
+- `GET /api/events/feed/` — Paged list with recurring instances expanded, filtering on `year`, `category`, `start_date`, `end_date`, `search` (name, notes, location, category and linked application) and sorts on `sort_by` / `sort_order`
 - `GET /api/events/export/?fmt=json` — Export events
 - `DELETE /api/events/delete_all/` — Delete all events
 
