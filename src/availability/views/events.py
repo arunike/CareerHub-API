@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from availability.pagination import ConditionalPageNumberPagination
+from django.db.models import Q
 from django.utils import timezone
 
 from availability.services.conflict_detector import check_for_conflicts
@@ -225,6 +226,7 @@ class EventViewSet(viewsets.ModelViewSet):
         start = (params.get('start_date') or '').strip()
         end = (params.get('end_date') or '').strip()
         category = (params.get('category') or '').strip()
+        search = (params.get('search') or '').strip()
         sort_by = (params.get('sort_by') or 'date').strip()
         sort_order = (params.get('sort_order') or 'desc').strip()
 
@@ -242,6 +244,19 @@ class EventViewSet(viewsets.ModelViewSet):
         if category and category != 'ALL':
             regular_events = regular_events.filter(category_id=category)
             recurring_events = recurring_events.filter(category_id=category)
+
+        if search:
+            # A recurring series is matched on the parent; its instances inherit every searched field.
+            matches = (
+                Q(name__icontains=search)
+                | Q(notes__icontains=search)
+                | Q(location__icontains=search)
+                | Q(category__name__icontains=search)
+                | Q(application__company__name__icontains=search)
+                | Q(application__role_title__icontains=search)
+            )
+            regular_events = regular_events.filter(matches)
+            recurring_events = recurring_events.filter(matches)
 
         recurring_start = None
         recurring_end = None

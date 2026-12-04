@@ -15,6 +15,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from availability.models import Event, PublicBooking, ShareLink, UserSettings
+from career.models import Application, Company
 
 
 def available_9_to_10(dates, timezone_code, user=None):
@@ -68,6 +69,80 @@ class EventFeedPaginationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['count'], 3)
         self.assertEqual([item['name'] for item in response.data['results']], ['Future event'])
+
+
+class EventFeedSearchTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = get_user_model().objects.create_user(
+            username='event-search-user',
+            email='event-search@example.com',
+            password='test-pass-123',
+        )
+        self.client.force_login(self.user)
+
+    def _event(self, name, **kwargs):
+        return Event.objects.create(
+            user=self.user,
+            name=name,
+            date=kwargs.pop('date', '2026-07-01'),
+            start_time='09:00:00',
+            end_time='10:00:00',
+            **kwargs,
+        )
+
+    def _names(self, **params):
+        response = self.client.get('/api/events/feed/', {'year': 'all', **params})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # The feed only paginates when asked to, so an unpaged call answers with a bare list.
+        items = response.data['results'] if isinstance(response.data, dict) else response.data
+        return sorted(item['name'] for item in items)
+
+    def test_search_matches_the_name_ignoring_case(self):
+        self._event('Phone screen')
+        self._event('Take home review')
+
+        self.assertEqual(self._names(search='PHONE'), ['Phone screen'])
+
+    def test_search_matches_notes_and_location(self):
+        self._event('First round', notes='Bring the portfolio')
+        self._event('Second round', location='Mountain View, CA, United States')
+        self._event('Third round')
+
+        self.assertEqual(self._names(search='portfolio'), ['First round'])
+        self.assertEqual(self._names(search='mountain view'), ['Second round'])
+
+    def test_search_matches_the_linked_application(self):
+        company = Company.objects.create(user=self.user, name='Google')
+        application = Application.objects.create(
+            user=self.user,
+            company=company,
+            role_title='Software Engineer',
+        )
+        self._event('Loop', application=application)
+        self._event('Unrelated')
+
+        self.assertEqual(self._names(search='google'), ['Loop'])
+        self.assertEqual(self._names(search='software engineer'), ['Loop'])
+
+    def test_search_keeps_the_instances_of_a_matching_recurring_series(self):
+        self._event(
+            'Weekly sync',
+            date='2026-07-01',
+            is_recurring=True,
+            recurrence_rule={'frequency': 'weekly', 'interval': 1, 'count': 3},
+        )
+        self._event('Unrelated')
+
+        names = self._names(search='weekly', start_date='2026-07-01', end_date='2026-07-31')
+        self.assertTrue(names)
+        self.assertEqual(set(names), {'Weekly sync'})
+
+    def test_blank_search_returns_everything(self):
+        self._event('Phone screen')
+        self._event('Take home review')
+
+        self.assertEqual(self._names(search='   '), ['Phone screen', 'Take home review'])
 
 
 class EventEndDateValidationTests(APITestCase):
